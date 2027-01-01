@@ -1,16 +1,15 @@
 import shlex
-from pathlib import Path
 
 from gwflow import Task, task_template
 
-from .inputs import validate
+from .inputs import resolve_image, validate
 from .parameters import validate_sample
 from .resources import job_budget
 
 
 @task_template
-def lilac(*, tumor, normal, purple, fasta, fai, sequence_dict, reference_files, resources, image) -> Task:
-    """Run hmftools-lilac:2.0--hdfd78af_0 in an explicitly staged SIF."""
+def lilac(*, tumor, normal, purple, fasta, fai, sequence_dict, reference_files, resources, image=None) -> Task:
+    """Run hmftools-lilac:2.0--hdfd78af_0 using the released image or a local override."""
     options, heap = job_budget(resources)
 
     name = tumor.sample_name
@@ -34,10 +33,10 @@ def lilac(*, tumor, normal, purple, fasta, fai, sequence_dict, reference_files, 
             "-genes", "ALL", "-sequencing_type", "ILLUMINA", "-threads", str(options["cores"]),
             "-output_dir", "./"]
 
-    validate(staged, image)
+    validate(staged)
     task = Task(inputs=list(staged.values()))
     target = task.target("process", inputs=task.inputs, stage_as=staged,
-                         outputs=list(outputs.values()), image=Path(image), **options)
+                         outputs=list(outputs.values()), image=resolve_image(image), **options)
     target << shlex.join(args)
     for key, filename in outputs.items():
         task.retain(key, source=target.output(filename), path=filename)
