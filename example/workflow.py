@@ -11,5 +11,5 @@ inputs = dict(tumor=BamSample("T", "T.bam", "T.bam.bai"), normal=BamSample("N", 
                                              "hla_ref_nucleotide_sequences.csv", "lilac_allele_frequencies.csv")})
 gwf = Workflow()
 task = lilac(**inputs, resources=dict(cores=4, memory="16g", walltime="12:00:00"),
-                 image=os.environ["WORKFLOW_SIF"])
+                 image=os.environ.get("WORKFLOW_SIF"))
 analysis = gwf.task(task, key="pair")
